@@ -1,0 +1,82 @@
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>FreshSlice - Shop</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;margin:12px;padding:0;color:#222}
+    header{display:flex;align-items:center;justify-content:space-between}
+    .product{border:1px solid #eee;padding:10px;border-radius:8px;margin-bottom:8px}
+    .addbtn{background:#2E7D32;color:#fff;padding:6px 10px;border-radius:6px;border:none;cursor:pointer}
+    .cart{position:fixed;right:12px;top:12px;background:#fff;border:1px solid #ddd;padding:10px;border-radius:8px;width:260px}
+    input, textarea{width:100%;padding:8px;margin:6px 0;border:1px solid #ccc;border-radius:6px}
+  </style>
+</head>
+<body>
+<header><h1>FreshSlice</h1><div>Healthy. Hygienic. Hassle-Free.</div></header>
+
+<div id="products"></div>
+
+<div class="cart" id="cartbox">
+  <h3>Cart (<span id="count">0</span>)</h3>
+  <div id="cartitems"></div>
+  <hr>
+  <input id="name" placeholder="Your name" />
+  <input id="phone" placeholder="Phone (optional)" />
+  <textarea id="address" placeholder="Delivery address (optional)"></textarea>
+  <button id="place" style="background:#1565C0;color:#fff;padding:8px;border-radius:6px;border:none;cursor:pointer">Place Order</button>
+  <div id="msg" style="margin-top:8px;color:green"></div>
+</div>
+
+<script>
+async function loadProducts(){
+  const res = await fetch('/api/products/');
+  const data = await res.json();
+  const root = document.getElementById('products');
+  data.forEach(p=>{
+    const el = document.createElement('div');
+    el.className='product';
+    el.innerHTML = `<strong>${p.name}</strong><div>${p.description}</div><div>₹${p.price}</div><button class="addbtn" data-id="${p.id}">Add</button>`;
+    root.appendChild(el);
+  });
+  document.querySelectorAll('.addbtn').forEach(b=>b.addEventListener('click',()=>addToCart(b.dataset.id)));
+}
+
+let cart = [];
+function addToCart(id){
+  // simple: increment qty if exists
+  const idx = cart.findIndex(c=>c.product==id);
+  if(idx>-1) cart[idx].qty++;
+  else cart.push({product:id, qty:1, name: document.querySelector(`[data-id="${id}"]`).parentNode.querySelector('strong').innerText});
+  renderCart();
+}
+
+function renderCart(){
+  document.getElementById('count').innerText = cart.reduce((s,c)=>s+c.qty,0);
+  const el = document.getElementById('cartitems'); el.innerHTML='';
+  cart.forEach((c,i)=>{
+    const div = document.createElement('div');
+    div.innerHTML = `${c.name} x${c.qty} <button onclick="removeItem(${i})" style="color:red">Remove</button>`;
+    el.appendChild(div);
+  });
+}
+
+function removeItem(i){ cart.splice(i,1); renderCart(); }
+
+document.getElementById('place').addEventListener('click', async ()=>{
+  const name = document.getElementById('name').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const address = document.getElementById('address').value.trim();
+  if(!name){ alert('Enter name'); return; }
+  if(cart.length===0){ alert('Cart empty'); return; }
+  const body = { customer_name: name, customer_phone: phone, address: address, items: cart };
+  const res = await fetch('/api/orders/', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  if(res.ok){ const j = await res.json(); document.getElementById('msg').innerText = 'Order placed! ID: '+j.order_id; cart=[]; renderCart(); document.getElementById('name').value=''; document.getElementById('phone').value=''; document.getElementById('address').value=''; } else { const t = await res.text(); alert('Error: '+t); }
+});
+
+loadProducts();
+</script>
+</body>
+</html>

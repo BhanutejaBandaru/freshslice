@@ -1,0 +1,23 @@
+
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Customers - FreshSlice</title></head>
+<body>
+<h1>Orders / Customers</h1>
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th>ID</th><th>Name</th><th>Phone</th><th>Address</th><th>Items</th><th>Time</th></tr>
+{% for o in orders %}
+<tr>
+  <td>{{ o.id }}</td>
+  <td>{{ o.customer_name }}</td>
+  <td>{{ o.customer_phone }}</td>
+  <td>{{ o.address }}</td>
+  <td>
+    <ul>{% for it in o.items.all %}<li>{{ it.product.name }} x{{ it.qty }}</li>{% endfor %}</ul>
+  </td>
+  <td>{{ o.created_at }}</td>
+</tr>
+{% endfor %}
+</table>
+</body>
+</html>
